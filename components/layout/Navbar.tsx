@@ -27,8 +27,10 @@ export function Navbar() {
       <div className="flex h-16 items-center px-4 lg:px-6">
         <div className="flex items-center gap-6 md:gap-8">
           <Link href="/" className="flex items-center gap-2">
-            <span className="text-lg font-bold tracking-tight text-white">
-              NIAT <span className="text-[#e11d48]">Admin</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG */}
+            <img src="/niat-insider-logo-white.svg" alt="NIAT Insider" width={117} height={36} className="h-9 w-auto max-w-none" />
+            <span className="rounded-full border border-white/20 px-2 py-0.5 text-xs font-semibold text-zinc-200">
+              Admin
             </span>
           </Link>
         </div>

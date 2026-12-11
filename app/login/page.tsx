@@ -125,8 +125,10 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4">
-      <h1 className="mb-8 text-center text-2xl font-bold text-white">
-        NIAT Admin Portal
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG */}
+      <img src="/niat-insider-logo-white.svg" alt="NIAT Insider" width={183} height={56} className="mb-4 h-14 w-auto" />
+      <h1 className="mb-8 text-center text-xl font-semibold text-zinc-200">
+        Admin Portal
       </h1>
       <Card className="w-full max-w-sm border-zinc-800 bg-zinc-900 p-8 shadow-xl rounded-xl">
         <CardHeader className="p-0">

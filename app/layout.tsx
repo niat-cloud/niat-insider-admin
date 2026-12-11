@@ -9,12 +9,12 @@ import { Suspense } from "react";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "NIAT Admin Portal",
+  title: "NIAT Insider Admin",
   description: "NIAT Insider Admin Portal",
   icons: {
-    icon: "/niat.png",
-    shortcut: "/niat.png",
-    apple: "/niat.png",
+    icon: "/icon-192.png",
+    shortcut: "/icon-192.png",
+    apple: "/apple-icon.png",
   },
 };
 
