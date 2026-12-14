@@ -85,9 +85,8 @@ export function ArticlePreview({ article, device = "desktop", className }: Artic
     >
       {/* Site chrome stand-in */}
       <div className="flex h-12 items-center justify-between border-b border-[rgba(30,41,59,0.1)] px-4">
-        <span className={cn(styles.display, "text-[15px] font-bold text-black")}>
-          NIAT <span className="text-[#991b1b]">Insider</span>
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG */}
+        <img src="/niat-insider-logo.svg" alt="NIAT Insider" width={99} height={30} className="h-[30px] w-auto" />
         <span className="text-[11px] text-[#64748b]">Preview</span>
       </div>
 
