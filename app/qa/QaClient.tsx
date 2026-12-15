@@ -52,11 +52,7 @@ import {
   getQuestionCategories,
   qaErrorMessage,
 } from "@/lib/api/qa";
-import {
-  getPresignedImageUploadUrl,
-  uploadImageToR2,
-  validateAnswerImageFile,
-} from "@/lib/imageUpload";
+import { uploadImage, validateAnswerImageFile } from "@/lib/imageUpload";
 import type {
   AdminQuestionListItem,
   AdminQuestionDetail,
@@ -646,12 +642,7 @@ export function QaClient() {
     setAnswerImageError(null);
     setIsUploadingAnswerImage(true);
     try {
-      const { upload_url, public_url } = await getPresignedImageUploadUrl(
-        file.name,
-        file.type || "application/octet-stream"
-      );
-      await uploadImageToR2(upload_url, file);
-      setEditAnswerImageUrl(public_url);
+      setEditAnswerImageUrl(await uploadImage(file));
     } catch (err) {
       setAnswerImageError(qaErrorMessage(err, "Image upload failed. Please try again."));
     } finally {
