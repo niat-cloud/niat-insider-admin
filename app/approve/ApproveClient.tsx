@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import api from "@/lib/axios";
 import { getCampusOptions } from "@/lib/api/articles";
+import { IdCardViewer, type IdCardInfo } from "@/components/approve/IdCardViewer";
 import type { AdminCampusOption } from "@/lib/api/articles";
 import { 
   Clock, 
@@ -40,7 +41,9 @@ interface Profile {
   campus_name: string;
   linkedin_profile: string;
   bio: string;
+  /** Only set for cards uploaded before Dec 2026 (files with a direct link). */
   id_card_file: string | null;
+  id_card?: IdCardInfo | null;
   profile_picture: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
@@ -58,7 +61,6 @@ interface VerifiedProfile {
   verified_at: string;
   linkedin_profile: string | null;
   profile_picture: string | null;
-  id_card_file: string | null;
   bio: string;
   year_joined: number | null;
 }
@@ -86,6 +88,8 @@ export function ApproveClient() {
   const [verifiedCount, setVerifiedCount] = useState<number>(0);
   const [isVerifiedLoading, setIsVerifiedLoading] = useState<boolean>(true);
   const [verifiedError, setVerifiedError] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null);
+  const [removingId, setRemovingId] = useState<number | null>(null);
 
   // Filters & Pagination for Verified
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -197,6 +201,34 @@ export function ApproveClient() {
       });
     } finally {
       setIsActionPending(false);
+    }
+  };
+
+  // Take down a verified student's public picture. Asks once more before doing it.
+  const handleRemovePhoto = async (student: VerifiedProfile) => {
+    if (confirmRemoveId !== student.id) {
+      setConfirmRemoveId(student.id);
+      return;
+    }
+    setRemovingId(student.id);
+    try {
+      await api.post(`/api/moderation/verified-niat-profiles/${student.id}/remove-pass-photo/`);
+      setVerifiedProfiles((prev) =>
+        prev.map((p) => (p.id === student.id ? { ...p, profile_picture: null } : p))
+      );
+      toast({
+        title: "Photo removed",
+        description: `${student.full_name} can upload a new pass photo now.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Could not remove the photo",
+        description: err.response?.data?.detail || err.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRemovingId(null);
+      setConfirmRemoveId(null);
     }
   };
 
@@ -608,7 +640,7 @@ export function ApproveClient() {
                         <th className="py-4 px-6">Campus</th>
                         <th className="py-4 px-6">Verified Date</th>
                         <th className="py-4 px-6 text-center">LinkedIn</th>
-                        <th className="py-4 px-6 text-center">ID Card</th>
+                        <th className="py-4 px-6 text-center">Photo</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-900/40 text-sm">
@@ -677,18 +709,22 @@ export function ApproveClient() {
                             )}
                           </td>
 
-                          {/* ID Card link */}
+                          {/* Pass photos are public and appear without review */}
                           <td className="py-3.5 px-6 text-center">
-                            {student.id_card_file ? (
-                              <a
-                                href={student.id_card_file}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-850 hover:border-zinc-750 text-zinc-400 hover:text-yellow-500 transition-all active:scale-95"
-                                title="Open ID Card"
+                            {student.profile_picture ? (
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePhoto(student)}
+                                onBlur={() => setConfirmRemoveId(null)}
+                                disabled={removingId === student.id}
+                                className="whitespace-nowrap rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-red-900 hover:text-red-400 disabled:opacity-60 transition-colors"
                               >
-                                <FileText className="h-4 w-4" />
-                              </a>
+                                {removingId === student.id
+                                  ? "Removing..."
+                                  : confirmRemoveId === student.id
+                                    ? "Yes, remove it"
+                                    : "Remove photo"}
+                              </button>
                             ) : (
                               <span className="text-zinc-650">-</span>
                             )}
@@ -861,32 +897,7 @@ export function ApproveClient() {
                   {/* ID Card Verification */}
                   <div className="space-y-2">
                     <h4 className="text-sm font-bold text-white uppercase tracking-wider text-zinc-400">ID Card Document</h4>
-                    {selectedProfile.id_card_file ? (
-                      <div className="relative rounded-xl border border-zinc-800 bg-zinc-950 overflow-hidden shadow-inner group/card max-h-72 flex justify-center items-center">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={selectedProfile.id_card_file}
-                          alt="Student ID Card"
-                          className="object-contain max-h-72 w-full transition-transform duration-300 group-hover/card:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover/card:opacity-100 transition-opacity flex items-center justify-center">
-                          <a
-                            href={selectedProfile.id_card_file}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-4 py-2 bg-yellow-500 hover:bg-yellow-400 text-black text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-lg active:scale-95 transition-transform"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                            Open Original
-                          </a>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="rounded-xl border border-zinc-850 bg-zinc-950/50 p-8 text-center text-zinc-500">
-                        <IdCard className="h-8 w-8 mx-auto mb-2 text-zinc-650" />
-                        No Student ID Card file was uploaded.
-                      </div>
-                    )}
+                    <IdCardViewer idCard={selectedProfile.id_card} legacyUrl={selectedProfile.id_card_file} />
                   </div>
                 </div>
               )}
