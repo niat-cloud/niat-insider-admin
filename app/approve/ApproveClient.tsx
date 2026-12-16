@@ -88,6 +88,8 @@ export function ApproveClient() {
   const [verifiedCount, setVerifiedCount] = useState<number>(0);
   const [isVerifiedLoading, setIsVerifiedLoading] = useState<boolean>(true);
   const [verifiedError, setVerifiedError] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<number | null>(null);
+  const [removingId, setRemovingId] = useState<number | null>(null);
 
   // Filters & Pagination for Verified
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -199,6 +201,34 @@ export function ApproveClient() {
       });
     } finally {
       setIsActionPending(false);
+    }
+  };
+
+  // Take down a verified student's public picture. Asks once more before doing it.
+  const handleRemovePhoto = async (student: VerifiedProfile) => {
+    if (confirmRemoveId !== student.id) {
+      setConfirmRemoveId(student.id);
+      return;
+    }
+    setRemovingId(student.id);
+    try {
+      await api.post(`/api/moderation/verified-niat-profiles/${student.id}/remove-pass-photo/`);
+      setVerifiedProfiles((prev) =>
+        prev.map((p) => (p.id === student.id ? { ...p, profile_picture: null } : p))
+      );
+      toast({
+        title: "Photo removed",
+        description: `${student.full_name} can upload a new pass photo now.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Could not remove the photo",
+        description: err.response?.data?.detail || err.message || "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRemovingId(null);
+      setConfirmRemoveId(null);
     }
   };
 
@@ -610,6 +640,7 @@ export function ApproveClient() {
                         <th className="py-4 px-6">Campus</th>
                         <th className="py-4 px-6">Verified Date</th>
                         <th className="py-4 px-6 text-center">LinkedIn</th>
+                        <th className="py-4 px-6 text-center">Photo</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-900/40 text-sm">
@@ -673,6 +704,27 @@ export function ApproveClient() {
                               >
                                 <Linkedin className="h-4 w-4" />
                               </a>
+                            ) : (
+                              <span className="text-zinc-650">-</span>
+                            )}
+                          </td>
+
+                          {/* Pass photos are public and appear without review */}
+                          <td className="py-3.5 px-6 text-center">
+                            {student.profile_picture ? (
+                              <button
+                                type="button"
+                                onClick={() => handleRemovePhoto(student)}
+                                onBlur={() => setConfirmRemoveId(null)}
+                                disabled={removingId === student.id}
+                                className="whitespace-nowrap rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-red-900 hover:text-red-400 disabled:opacity-60 transition-colors"
+                              >
+                                {removingId === student.id
+                                  ? "Removing..."
+                                  : confirmRemoveId === student.id
+                                    ? "Yes, remove it"
+                                    : "Remove photo"}
+                              </button>
                             ) : (
                               <span className="text-zinc-650">-</span>
                             )}
